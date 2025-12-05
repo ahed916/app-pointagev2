@@ -43,7 +43,7 @@ function Login() {
           <form className="w-full max-w-sm space-y-6" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                Adresse email
+                Email
               </label>
               <input
                 id="email"
@@ -60,7 +60,7 @@ function Login() {
 
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                Mot de passe
+                Password
               </label>
               <input
                 id="password"

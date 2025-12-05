@@ -1,6 +1,6 @@
 # models/schemas.py
 from pydantic import BaseModel
-from typing import Optional, List
+from typing import Optional, List, Union
 
 # --- Auth ---
 
@@ -10,13 +10,19 @@ class LoginSchema(BaseModel):
     password: str
 
 
+# models/schemas.py
 class UserResponse(BaseModel):
     id: int
     nom: str
     email: str
     role: str
-    classe_id: Optional[int] = None
+    classe_id: Optional[str] = None  # ← now it's str (class name), not int
     photo_url: Optional[str] = None
+    cin: Optional[str] = None
+    telephone: Optional[str] = None
+
+    class Config:
+        from_attributes = True  # or orm_mode = True in older Pydantic
 
 # --- Users ---
 
@@ -35,8 +41,8 @@ class UserCreate(BaseModel):
 
 class UserListResponse(BaseModel):
     id: int
-    name: str
-    role: str
+    nom: str
     email: str
-    avatar: str
-    classes: str
+    role: str
+    avatar: Optional[str] = None
+    classes: Union[str, List[str]] = ""  # ← Accepts string OR list

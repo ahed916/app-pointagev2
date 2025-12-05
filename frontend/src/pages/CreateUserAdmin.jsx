@@ -70,30 +70,19 @@ export default function CreateUserAdmin() {
   /**
    * FINAL submit function (ONLY ONE NOW ✔)
    */
-   const handleSubmit = async (e) => {
-    e.preventDefault();
+   // CreateUserAdmin.jsx
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      
+      try {
+        await createUser(form); // ← pass plain form object, not FormData
+        navigate("/admin/user-management-admin");
+      } catch (err) {
+        console.error("Create user failed:", err);
+      }
+    };
   
-    const formData = new FormData();
-    
-    // Append all fields EXCEPT photo first
-    formData.append("nom", form.nom);
-    formData.append("email", form.email);
-    formData.append("cin", form.cin);
-    formData.append("telephone", form.telephone);
-    formData.append("password", form.password);
-    formData.append("role", form.role);
-    formData.append("classe_id", form.classe_id || "");
-    formData.append("classes", JSON.stringify(form.classes));
-    formData.append("subjects", JSON.stringify(form.subjects));
-  
-    // ✅ ONLY append photo if it's a real File object
-    if (form.photo instanceof File) {
-      formData.append("photo", form.photo);
-    }
-    // If no photo, don't append the "photo" field at all
-  
-    await createUser(formData);
-  };
+ 
 
   const selectedClass = allClasses.find((cls) => cls.id === form.classe_id);
 

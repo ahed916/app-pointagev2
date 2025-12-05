@@ -31,10 +31,10 @@ export function useLoginViewModel() {
           window.location.href = "/admin/dashboard";
           break;
         case "Professor":
-          window.location.href = "/professor/dashboard";
+          window.location.href = "/professor";
           break;
         case "Student":
-          window.location.href = "/student/dashboard";
+          window.location.href = "/student";
           break;
         default:
           throw new Error("Unknown role");

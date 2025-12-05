@@ -11,8 +11,7 @@ export const authApi = {
       throw new Error(errorData.detail || "Invalid credentials");
     }
 
-    // ✅ The response BODY IS the user object (not { user: ... })
     const user = await res.json();
-    return user; // ← direct user object
+    return user;
   },
 };

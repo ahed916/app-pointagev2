@@ -14,12 +14,19 @@ import {
   DropdownItem,
   User,
   Pagination,
+  Modal,
+  ModalContent,
+  ModalHeader,
+  ModalBody,
+  ModalFooter,
+  Button as HerouiButton,
+  useDisclosure,
 } from "@heroui/react";
 import { useNavigate } from "react-router-dom";
 
 export const columns = [
   { name: "ID", uid: "id", sortable: true },
-  { name: "NAME", uid: "name", sortable: true },
+  { name: "NAME", uid: "nom", sortable: true },
   { name: "ROLE", uid: "role", sortable: true },
   { name: "CLASS(ES)", uid: "classes", sortable: true },
   { name: "EMAIL", uid: "email" },
@@ -135,9 +142,9 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }) => {
   );
 };
 
-const INITIAL_VISIBLE_COLUMNS = ["id", "name", "role", "classes", "email", "actions"];
+const INITIAL_VISIBLE_COLUMNS = ["id", "nom", "role", "classes", "email", "actions"];
 
-export default function AdminUserTable({ users = [], loading = false, error = null, onUserAction }) {
+export default function AdminUserTable({ users = [], loading = false, error = null, onDeleteUser, onUserAction }) {
   const navigate = useNavigate();
 
   // UI state only (local to this component)
@@ -146,6 +153,9 @@ export default function AdminUserTable({ users = [], loading = false, error = nu
   const [visibleColumns, setVisibleColumns] = useState(new Set(INITIAL_VISIBLE_COLUMNS));
   const [roleFilter, setRoleFilter] = useState(new Set(roleOptions.map(r => r.uid)));
   const [rowsPerPage, setRowsPerPage] = useState(5);
+  // State to track which user is being deleted
+const [userToDelete, setUserToDelete] = useState(null);
+const { isOpen, onOpen, onClose } = useDisclosure();
   const [sortDescriptor, setSortDescriptor] = useState({
     column: "id",
     direction: "ascending",
@@ -167,7 +177,7 @@ export default function AdminUserTable({ users = [], loading = false, error = nu
 
     if (hasSearchFilter) {
       filteredUsers = filteredUsers.filter((user) =>
-        user.name?.toLowerCase().includes(filterValue.toLowerCase())
+        user.nom?.toLowerCase().includes(filterValue.toLowerCase())
       );
     }
     if (roleFilter.size !== roleOptions.length) {
@@ -200,7 +210,7 @@ export default function AdminUserTable({ users = [], loading = false, error = nu
     const cellValue = user[columnKey];
 
     switch (columnKey) {
-      case "name":
+      case "nom":
         return (
           <User
             avatarProps={{ radius: "lg", src: user.avatar }}
@@ -216,32 +226,44 @@ export default function AdminUserTable({ users = [], loading = false, error = nu
             <p className="text-bold text-small capitalize">{cellValue}</p>
           </div>
         );
-      case "actions":
-        return (
-          <div className="relative flex justify-end items-center gap-2">
-            <Dropdown>
-              <DropdownTrigger>
-                <Button isIconOnly size="sm" variant="light">
-                  <VerticalDotsIcon className="text-default-300" />
-                </Button>
-              </DropdownTrigger>
-              <DropdownMenu>
-                <DropdownItem key="view">View</DropdownItem>
-                <DropdownItem key="edit">Edit</DropdownItem>
-                <DropdownItem
-                  key="delete"
-                  onPress={async () => {
-                    // Example: call a delete function from ViewModel via props
-                    // await onDeleteUser(user.id);
-                    // if (onUserAction) onUserAction(); // to refetch
-                  }}
-                >
-                  Delete
-                </DropdownItem>
-              </DropdownMenu>
-            </Dropdown>
-          </div>
-        );
+      
+        case "actions":
+  return (
+    <div className="relative flex justify-end items-center gap-2">
+      <Dropdown>
+        <DropdownTrigger>
+          <Button isIconOnly size="sm" variant="light">
+            <VerticalDotsIcon className="text-default-300" />
+          </Button>
+        </DropdownTrigger>
+        <DropdownMenu>
+          <DropdownItem 
+            key="view" 
+            onClick={() => navigate(`/admin/users/${user.id}/view`)} // ✅
+          >
+            View
+          </DropdownItem>
+          <DropdownItem
+            key="edit"
+            onPress={() => {
+              navigate(`/admin/edit-user/${user.id}`);
+            }}
+          >
+            Edit
+          </DropdownItem>
+          <DropdownItem
+            key="delete"
+            onPress={() => {
+              setUserToDelete(user);
+              onOpen();
+            }}
+          >
+            Delete
+          </DropdownItem>
+        </DropdownMenu>
+      </Dropdown>
+    </div>
+  );
       default:
         return cellValue ?? "";
     }
@@ -435,8 +457,46 @@ export default function AdminUserTable({ users = [], loading = false, error = nu
           </TableRow>
         )}
       </TableBody>
+  
     </Table>
+    
+    
     )}
+    <Modal isOpen={isOpen} onClose={onClose} size="sm" classNames={{
+    wrapper: "fixed inset-0 flex items-center justify-center z-50", // 👈 forces centering
+  }}>
+        <ModalContent>
+          <ModalHeader className="flex flex-col gap-1">
+            ⚠️ Confirm Deletion
+          </ModalHeader>
+          <ModalBody>
+            Are you sure you want to delete{" "}
+            <strong>{userToDelete?.name || "this user"} ?</strong>
+            This action cannot be undone.
+          </ModalBody>
+          <ModalFooter>
+            <HerouiButton color="default" variant="light" onPress={onClose}>
+              Cancel
+            </HerouiButton>
+            <HerouiButton
+  color="danger"
+  onPress={async () => {
+    if (userToDelete && onDeleteUser && onUserAction) {
+      try {
+        await onDeleteUser(userToDelete.id); // ✅ delete
+        onUserAction();                      // ✅ refresh list
+      } catch (err) {
+        alert("❌ " + err.message); // optional user feedback
+      }
+    }
+    onClose();
+  }}
+>
+  Delete
+</HerouiButton>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </>
   );
 }

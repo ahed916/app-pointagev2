@@ -2,21 +2,27 @@
 import { useState } from "react";
 import { userApi } from "../models/api/userApi";
 
-export function useCreateUserViewModel(navigate) {
+export function useCreateUserViewModel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const createUser = async (formData) => {
+  const createUser = async (userObject) => {
+    // ← plain object, not FormData
     try {
       setLoading(true);
       setError(null);
-      const data = await userApi.createUser(formData);
-      navigate("/admin/user-management-admin");
-      return data; // return backend response if needed
+
+      // Validate required fields
+      const { nom, email, password, role } = userObject;
+      if (!nom || !email || !password || !role) {
+        throw new Error("Required fields are missing");
+      }
+
+      const result = await userApi.createUser(userObject);
+      return result;
     } catch (err) {
-      // err.message is now always a string
-      setError(err.message);
-      return null;
+      setError(err.message || "Failed to create user");
+      throw err;
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,6 @@
 // src/viewmodels/useUserManagementViewModel.js
 import { useState, useEffect } from "react";
-import { userApi } from "../models/api/userApi";
+import { userApi } from "../models/api/userApi"; // ✅ Correct import
 
 export function useUserManagementViewModel() {
   const [users, setUsers] = useState([]);
@@ -9,7 +9,7 @@ export function useUserManagementViewModel() {
 
   const loadUsers = async () => {
     try {
-      const data = await userApi.getAllUsers(); // ✅ now works
+      const data = await userApi.getAllUsers(); // ✅ This should work
       setUsers(data);
     } catch (err) {
       setError(err.message);
@@ -18,7 +18,14 @@ export function useUserManagementViewModel() {
     }
   };
 
-  // Charger au montage
+  const deleteUser = async (userId) => {
+    await userApi.deleteUser(userId);
+  };
+
+  const refetch = () => {
+    loadUsers();
+  };
+
   useEffect(() => {
     loadUsers();
   }, []);
@@ -27,6 +34,7 @@ export function useUserManagementViewModel() {
     users,
     loading,
     error,
-    refetch: loadUsers, // utile pour recharger après création/suppression
+    refetch,
+    deleteUser,
   };
 }
