@@ -1,18 +1,35 @@
-// src/layouts/StudentLayout.jsx  ← RENAME FILE!
+// src/layouts/StudentLayout.jsx
 import React from 'react';
-import StudentHeader from "../components/StudentHeader";
 import StudentSideBar, { StudentSideBarItems } from "../components/StudentSideBar";
-import { LayoutDashboard } from "lucide-react"; // Only import what you use
-import { Outlet, useLocation } from "react-router-dom";
+import { LayoutDashboard, Clipboard, LogOut } from "lucide-react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Avatar, Dropdown, DropdownTrigger, DropdownMenu, DropdownItem } from "@heroui/react";
 
 function StudentLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 300);
     return () => clearTimeout(timer);
   }, [location]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("user");
+    navigate("/");
+  };
+
+  const userRaw = localStorage.getItem("user");
+  let user = null;
+  if (userRaw) {
+    try {
+      user = JSON.parse(userRaw);
+    } catch (e) {
+      console.error("Invalid user data in localStorage");
+    }
+  }
+  const userName = user?.nom || "Student";
 
   if (loading) {
     return (
@@ -24,21 +41,61 @@ function StudentLayout() {
 
   return (
     <div className="flex flex-col h-screen overflow-hidden">
-      <StudentHeader />
+      {/* Sidebar + Main content */}
       <div className="flex flex-1 overflow-hidden">
-        <div className="fixed top-[64px] left-0 h-[calc(100vh-64px)] z-50">
+        {/* Sidebar stays fixed */}
+        <div className="fixed top-0 left-0 h-full z-50">
           <StudentSideBar>
             <StudentSideBarItems 
               icon={<LayoutDashboard size={20} />} 
               text="Dashboard" 
-              to="/student/dashboard" // ✅ Correct student route
+              to="/student/dashboard" 
             />
-            {/* Add other student-specific routes */}
+            <StudentSideBarItems 
+              icon={<Clipboard size={20} />} 
+              text="My Attendance" 
+              to="/student/attendance" 
+            />
+            {/* Add more student-specific sidebar items here */}
           </StudentSideBar>
         </div>
-        <main className="flex-1 ml-[260px] overflow-y-auto bg-gray-50 min-h-screen p-6 pt-4">
-          <Outlet />
-        </main>
+
+        {/* Main content area with floating user info */}
+        <div className="flex-1 ml-[260px] overflow-y-auto bg-gray-50 min-h-screen relative">
+          {/* Floating user info in top-right corner */}
+          <div className="absolute right-6 top-6 z-10 flex items-center gap-2">
+            <Dropdown placement="bottom-end">
+              <DropdownTrigger>
+                <div className="flex items-center gap-2 cursor-pointer">
+                  <div className="text-right hidden sm:block">
+                    <span className="text-gray-800 font-medium text-sm">{userName}</span>
+                    <div className="text-gray-500 text-xs">Student</div>
+                  </div>
+                  <Avatar
+                    src={user?.photo_url || `https://i.pravatar.cc/150?u=${user?.id || 'student'}`}
+                    size="sm"
+                    alt={userName}
+                  />
+                </div>
+              </DropdownTrigger>
+              <DropdownMenu aria-label="User Actions">
+                <DropdownItem
+                  key="logout"
+                  color="danger"
+                  startContent={<LogOut size={16} />}
+                  onPress={handleLogout}
+                >
+                  Log out
+                </DropdownItem>
+              </DropdownMenu>
+            </Dropdown>
+          </div>
+          
+          {/* Main content with proper top padding */}
+          <main className="p-6 pt-20">
+            <Outlet />
+          </main>
+        </div>
       </div>
     </div>
   );

@@ -117,15 +117,15 @@ export default function EditUserAdmin() {
         return;
       }
       // Students only have ONE classe
-      formData.append("classe", form.classe_id);
+      formData.append("classe_id", form.classe_id);
     }
   
     if (form.role === "Professor") {
       const classesToSend = Array.isArray(form.classes) ? form.classes : [];
       const subjectsToSend = Array.isArray(form.subjects) ? form.subjects : [];
   
-      formData.append("classe", JSON.stringify(classesToSend)); 
-      formData.append("subject", JSON.stringify(subjectsToSend));
+      formData.append("classes", JSON.stringify(classesToSend)); 
+      formData.append("subjects", JSON.stringify(subjectsToSend));
     }
   
     if (form.photo instanceof File) {

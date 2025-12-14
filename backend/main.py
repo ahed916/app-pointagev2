@@ -1,7 +1,7 @@
 # main.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import users, auth
+from routers import users, auth, professor
 
 app = FastAPI(title="App-Pointage API")
 
@@ -17,6 +17,7 @@ app.add_middleware(
 # ✅ Routers come AFTER middleware
 app.include_router(auth.router, prefix="/auth", tags=["Auth"])
 app.include_router(users.router, prefix="/api/users", tags=["Users"])
+app.include_router(professor.router, prefix="/api/professor", tags=["Professor"])
 
 
 @app.get("/")

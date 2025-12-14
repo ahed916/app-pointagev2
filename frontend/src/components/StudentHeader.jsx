@@ -1,4 +1,4 @@
-// src/components/StudentHeader.jsx  ← RENAME FILE!
+// src/components/StudentHeader.jsx
 import React from "react";
 import { Avatar, Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, Button } from "@heroui/react";
 import { LogOut } from "lucide-react";
@@ -22,14 +22,12 @@ export default function StudentHeader() {
       console.error("Invalid user data in localStorage");
     }
   }
-
-  // ✅ Fixed: fallback to "Student", not "Professor"
-  const userName = user?.nom || "Student";
+  const userName = user?.nom || "Student"; // ← only fallback if really missing
 
   return (
     <header className="h-16 bg-gradient-to-r from-blue-300 to-indigo-800 shadow-lg">
       <div className="px-5 h-full flex items-center justify-between">
-        {/* Left: Logo + App Name */}
+        {/* Left: Logo + App Name (aligned with sidebar footer) */}
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg overflow-hidden bg-white/20 flex items-center justify-center">
             <img
@@ -47,7 +45,7 @@ export default function StudentHeader() {
         <div className="flex items-center gap-3">
           <div className="hidden md:flex flex-col items-end text-right">
             <span className="text-white font-medium text-sm">{userName}</span>
-            <span className="text-blue-100 text-xs">Student</span> {/* ✅ Correct role */}
+            <span className="text-blue-100 text-xs">Student</span>
           </div>
           <Dropdown placement="bottom-end">
             <DropdownTrigger>
@@ -58,7 +56,6 @@ export default function StudentHeader() {
                 className="bg-white/10 text-white hover:bg-white/20"
               >
                 <Avatar
-                  // ✅ Fixed pravatar fallback
                   src={user?.photo_url || `https://i.pravatar.cc/150?u=${user?.id || 'student'}`}
                   size="sm"
                   alt={userName}
@@ -69,7 +66,7 @@ export default function StudentHeader() {
               <DropdownItem key="profile" isReadOnly>
                 <div className="flex flex-col">
                   <span className="font-semibold">{userName}</span>
-                  <span className="text-xs text-gray-500">Student</span> {/* ✅ */}
+                  <span className="text-xs text-gray-500">Student</span>
                 </div>
               </DropdownItem>
               <DropdownItem

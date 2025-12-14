@@ -1,4 +1,5 @@
 # routers/users.py
+import re
 from fastapi import APIRouter, Path, UploadFile, File, Form, HTTPException
 from typing import List, Optional
 import json
@@ -6,6 +7,7 @@ import bcrypt
 from supabase_client import supabase
 from models.schemas import UserCreate, UserListResponse, UserResponse
 from utils.storage import upload_avatar
+
 
 router = APIRouter()
 
@@ -89,12 +91,19 @@ async def get_all_users():
                 print(f"Error fetching professor classes: {e}")
                 classes_info = []
 
+        photo_url = user.get("photo_url")
+        if photo_url:
+            # Remove trailing ? and any whitespace
+            clean_avatar = re.sub(r'\?\s*$', '', photo_url.strip())
+        else:
+            clean_avatar = None
+
         enhanced.append(UserListResponse(
             id=user["id"],
             nom=user["nom"],
             email=user["email"],
             role=user["role"],
-            avatar=user.get("photo_url"),
+            avatar=clean_avatar,
             classes=classes_info
         ))
 
@@ -119,6 +128,25 @@ async def get_user_by_id(user_id: int = Path(..., gt=0)):
         if cls.data:
             classe_name = cls.data[0]["name"]
 
+    classes_list = []
+    subjects_list = []
+
+    if raw_user["role"] == "Professor":
+        # Get all cour records for this professor
+        prof_cours = supabase.table("prof_class_cour").select(
+            "cour!inner(classe!inner(name), subject!inner(name))"
+        ).eq("prof_id", user_id).execute()
+
+        if prof_cours.data:
+            class_names = []
+            subject_names = []
+            for item in prof_cours.data:
+                class_names.append(item["cour"]["classe"]["name"])
+                subject_names.append(item["cour"]["subject"]["name"])
+            # Remove duplicates
+            classes_list = list(set(class_names))
+            subjects_list = list(set(subject_names))
+
     user_clean = {
         "id": raw_user["id"],
         "nom": raw_user["nom"],
@@ -128,6 +156,8 @@ async def get_user_by_id(user_id: int = Path(..., gt=0)):
         "photo_url": raw_user.get("photo_url"),
         "cin": raw_user.get("cin"),
         "telephone": raw_user.get("telephone"),
+        "classes": classes_list if raw_user["role"] == "Professor" else [],
+        "subjects": subjects_list if raw_user["role"] == "Professor" else []
     }
 
     return UserResponse(**user_clean)
@@ -156,7 +186,10 @@ async def create_user(
     # Upload photo if exists
     photo_url = None
     if photo:
-        photo_url = upload_avatar(photo)
+        try:
+            photo_url = upload_avatar(photo)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail="Failed to upload avatar")
 
     # Prepare base data (only existing columns in users table)
     data = {
@@ -217,7 +250,7 @@ async def update_user(
     role: Optional[str] = Form(None),
     cin: Optional[str] = Form(None),
     telephone: Optional[str] = Form(None),
-    classe_id: Optional[str] = Form(None),  # This is class name for students
+    classe_id: Optional[str] = Form(None),
     classes: Optional[str] = Form("[]"),
     subjects: Optional[str] = Form("[]"),
     photo: Optional[UploadFile] = File(None)
@@ -234,29 +267,30 @@ async def update_user(
     if photo:
         photo_url = upload_avatar(photo)
 
-    # Prepare update data
+    # Prepare update data - ALWAYS include personal info
     update_data = {}
 
     # Hash password if provided
     if password:
         update_data["password"] = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
-    # Add other fields
+    # Add personal fields that should always be updatable
     if nom is not None:
         update_data["nom"] = nom
     if email is not None:
         update_data["email"] = email
-    if role is not None:
-        update_data["role"] = role
     if cin is not None:
         update_data["cin"] = cin
     if telephone is not None:
         update_data["telephone"] = telephone
     if photo_url is not None:
         update_data["photo_url"] = photo_url
+    if role is not None:
+        update_data["role"] = role
 
     # Handle role-specific updates
     final_role = role if role is not None else current_role
+    update_data["role"] = final_role
 
     if final_role.lower() == "student":
         if classe_id is None and current_role.lower() != "student":
@@ -267,6 +301,8 @@ async def update_user(
             if not cls.data:
                 raise HTTPException(status_code=400, detail="Class not found")
             update_data["classe_id"] = cls.data[0]["id"]
+        else:
+            update_data["classe_id"] = None
 
     elif final_role.lower() == "professor":
         # Handle professor course assignments
@@ -278,12 +314,15 @@ async def update_user(
             supabase.table("prof_class_cour").delete().eq("prof_id", user_id).execute()
             # Then assign new ones
             await assign_professor_courses_db(user_id, classes_list, subjects_list)
-    else:
-        # For non-student/professor roles, ensure classe_id is null
-        if "classe_id" not in update_data:
-            update_data["classe_id"] = None
 
-    # Execute update
+        # Professors should have null classe_id
+        update_data["classe_id"] = None
+
+    else:
+        # For admin or other roles
+        update_data["classe_id"] = None
+
+    # ✅ CRITICAL: Always update the users table with personal info
     supabase.table("users").update(update_data).eq("id", user_id).execute()
     return await get_user_by_id(user_id)
 
@@ -292,7 +331,7 @@ async def update_user(
 # -----------------------------
 
 
-@router.delete("/{user_id}")
+@ router.delete("/{user_id}")
 async def delete_user(user_id: int):
     # Delete associated professor courses first (if any)
     supabase.table("prof_class_cour").delete().eq("prof_id", user_id).execute()

@@ -132,4 +132,53 @@ export const userApi = {
 
     return res.json();
   },
+
+  // ✅ FIXED: Get current professor ID from localStorage and pass it to backend
+  async getProfessorStudents() {
+    // Get current user from localStorage
+    const userRaw = localStorage.getItem("user");
+    const user = userRaw ? JSON.parse(userRaw) : null;
+
+    if (!user || user.role !== "Professor") {
+      console.error("Authentication error: Not a professor or no user data");
+      throw new Error("Not authenticated as professor");
+    }
+
+    console.log("Making request for professor ID:", user.id);
+
+    // Pass professor ID as URL parameter
+    const res = await fetch(`${API_BASE}/api/professor/students/${user.id}`);
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      console.error("API Error:", errorData);
+      throw new Error(errorData.detail || "Failed to fetch students");
+    }
+    return res.json();
+  },
+
+  // Add this method
+  async startPointageSession() {
+    // Get current professor from localStorage
+    const userRaw = localStorage.getItem("user");
+    const user = userRaw ? JSON.parse(userRaw) : null;
+
+    if (!user || user.role !== "Professor") {
+      throw new Error("Not authenticated as professor");
+    }
+
+    const res = await fetch(`${API_BASE}/api/professor/sessions`, {
+      method: "POST",
+      headers: {
+        "X-Professor-ID": user.id.toString(), // ✅ This header is required
+        "Content-Type": "application/json", // ✅ Optional but good practice
+      },
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.detail || "Failed to start session");
+    }
+
+    return res.json();
+  },
 };

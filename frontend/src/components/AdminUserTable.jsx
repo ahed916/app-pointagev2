@@ -211,9 +211,10 @@ const { isOpen, onOpen, onClose } = useDisclosure();
 
     switch (columnKey) {
       case "nom":
+        const avatarUrl = `https://i.pravatar.cc/150?u=${user.id || user.nom}`;
         return (
           <User
-            avatarProps={{ radius: "lg", src: user.avatar }}
+            avatarProps={{ radius: "lg", src: user.avatarUrl }}
             description={user.email}
             name={cellValue}
           >

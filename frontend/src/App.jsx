@@ -9,6 +9,9 @@ import ProfessorLayout from './layouts/ProfessorLayout';
 import StudentLayout from './layouts/StudentLayout';
 
 import ProfessorDashboard from './pages/ProfessorDashboard';
+import ProfessorStudents from './pages/ProfessorStudents';
+import ProfessorAttendance from './pages/ProfessorAttendance';
+
 import StudentDashboard from './pages/StudentDashboard';
 
 import DashboardAdmin from './pages/DashboardAdmin';
@@ -38,7 +41,10 @@ function App() {
         {/* Professor Routes */}
         <Route path="/professor" element={<ProfessorLayout />}>
           <Route index element={<ProfessorDashboard />} />
-          <Route path="dashboard" element={<ProfessorDashboard />} /> {/* ✅ */}
+          <Route path="dashboard" element={<ProfessorDashboard />} />
+          <Route path="students" element={<ProfessorStudents />} />
+          <Route path="attendance" element={<ProfessorAttendance />} />
+           {/* ✅ */}
         </Route>
 
         {/* Student Routes */}

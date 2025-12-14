@@ -20,6 +20,8 @@ class UserResponse(BaseModel):
     photo_url: Optional[str] = None
     cin: Optional[str] = None
     telephone: Optional[str] = None
+    classes: List[str] = []      # ✅ Add this
+    subjects: List[str] = []     # ✅ Add this
 
     class Config:
         from_attributes = True  # or orm_mode = True in older Pydantic
@@ -46,3 +48,13 @@ class UserListResponse(BaseModel):
     role: str
     avatar: Optional[str] = None
     classes: Union[str, List[str]] = ""  # ← Accepts string OR list
+
+
+# models/schemas.py
+class ProfessorStudentResponse(BaseModel):
+    id: int
+    nom: str
+    email: str
+    classe: str
+    subject: str
+    avatar: Optional[str] = None

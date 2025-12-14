@@ -80,33 +80,23 @@ def assign_professor_courses(prof_id: int, classes: List[str], subjects: List[st
 
 
 def get_all_users_for_admin() -> List[UserListResponse]:
-    try:
-        users = supabase.table("users").select(
-            "id, nom, email, role, classe_id, photo_url, cin, telephone"
-        ).execute().data
+    users = supabase.table("users").select("*").execute().data
+    enhanced = []
+    for user in users:
+        # 👇 START OF THE CODE YOU ASKED ABOUT 👇
+        class_name = ""
+        if user.get("classe_id"):
+            cls = supabase.table("classe").select("name").eq("id", user["classe_id"]).execute()
+            if cls.data:
+                class_name = cls.data[0]["name"]
+        # 👆 END OF THE CODE 👆
 
-        enhanced = []
-        for user in users:
-            # ... your logic ...
-
-            # 🔥 DEBUG: Print the data before creating UserListResponse
-            print("Creating UserListResponse with:", {
-                "id": user["id"],
-                "nom": user["nom"],
-                "role": user["role"],
-                "classes": classes_info,
-                "type(classes)": type(classes_info).__name__
-            })
-
-            enhanced.append(UserListResponse(
-                id=user["id"],
-                nom=user["nom"],
-                email=user["email"],
-                role=user["role"],
-                avatar=...,
-                classes=classes_info
-            ))
-        return enhanced
-    except Exception as e:
-        print("🔥 get_all_users_for_admin ERROR:", str(e))
-        raise
+        enhanced.append(UserListResponse(
+            id=user["id"],
+            name=user["nom"],
+            role=user["role"],
+            email=user["email"],
+            avatar=user.get("photo_url") or f"https://i.pravatar.cc/150?u={user['id']}",
+            classes=class_name  # 👈 this is where class_name is used
+        ))
+    return enhanced
